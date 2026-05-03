@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaceCtrl — Lions Valley Athletics</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f7f5;--surface:#ffffff;--raised:#f0f0ed;--border:rgba(0,0,0,0.1);
+  --border-med:rgba(0,0,0,0.18);--text:#1a1a1a;--text-mid:#666;--text-dim:#aaa;
+  --accent:#D96020;--accent-dim:rgba(217,96,32,0.08);--navy:#1B2A50;
+  --green:#639922;--green-dim:rgba(99,153,34,0.08);
+  --amber:#BA7517;--amber-dim:rgba(186,117,23,0.08);
+  --red:#D85A30;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0f0f0f;--surface:#1a1a1a;--raised:#232323;--border:rgba(255,255,255,0.1);
+  --border-med:rgba(255,255,255,0.18);--text:#ededed;--text-mid:#999;--text-dim:#555;
+}}
+body{background:var(--bg);color:var(--text);font-family:ui-monospace,'SF Mono','Cascadia Code',Menlo,monospace;font-size:14px;min-height:100vh}
+#shell{max-width:460px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+
+/* header */
+#lva-hdr{background:var(--navy);padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.lva-badge{width:42px;height:42px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0;letter-spacing:.04em}
+.hdr-club{font-size:9px;letter-spacing:.16em;color:rgba(255,255,255,.38);text-transform:uppercase;margin-bottom:3px}
+.hdr-name{font-size:16px;font-weight:600;color:#fff}
+.hdr-name span{color:var(--accent)}
+.hdr-right{text-align:right;flex-shrink:0}
+.hdr-coach-lbl{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.38)}
+.hdr-coach-name{font-size:13px;font-weight:500;color:#fff;margin-top:2px}
+.rpill{display:inline-flex;gap:3px;background:rgba(255,255,255,.08);border-radius:5px;padding:3px;margin-top:6px}
+.rbtn{font-size:10px;padding:4px 9px;border-radius:3px;cursor:pointer;font-weight:500;font-family:inherit;background:transparent;color:rgba(255,255,255,.45);border:none;transition:all .15s}
+.rbtn.on{background:rgba(255,255,255,.16);color:#fff;border:0.5px solid rgba(255,255,255,.25)}
+
+/* nav */
+nav{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
+.ntab{flex:1;font-size:12px;font-weight:500;padding:10px 0;border:none;background:transparent;cursor:pointer;color:var(--text-mid);border-bottom:2px solid transparent;transition:color .12s,border-color .12s;position:relative;font-family:inherit}
+.ntab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.ndot{position:absolute;top:8px;right:calc(50% - 16px);width:5px;height:5px;border-radius:50%;background:var(--red)}
+
+/* content */
+#content{flex:1;padding:0 16px 80px;background:var(--bg)}
+.slbl{font-size:10px;font-weight:600;letter-spacing:.09em;color:var(--text-dim);text-transform:uppercase;margin:16px 0 8px}
+
+/* cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.card.accent-border{border-color:var(--accent)}
+.card.green-border{border-color:var(--green)}
+
+/* week strip */
+.wstrip{display:flex;gap:8px;margin-bottom:12px}
+.dcard{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 8px;cursor:pointer;transition:border-color .1s}
+.dcard.sel{border-color:var(--accent);background:var(--accent-dim)}
+.dcard:hover:not(.sel){border-color:var(--border-med)}
+.dday{font-size:19px;font-weight:600;color:var(--text)}
+.ddate{font-size:10px;color:var(--text-mid);margin-top:1px}
+.dtype{font-size:10px;font-weight:600;color:var(--accent);margin-top:6px}
+.dbadge{font-size:9px;color:var(--text-dim);background:var(--raised);padding:2px 4px;border-radius:3px;display:inline-block;margin-top:2px}
+
+/* cbar */
+.cbar{display:flex;justify-content:space-between;align-items:center}
+.cv-lbl{font-size:10px;color:var(--text-mid);letter-spacing:.06em;text-transform:uppercase}
+.cv-val{font-size:28px;font-weight:600;color:var(--text)}
+.cv-sub{font-size:10px;color:var(--text-mid);margin-top:1px}
+
+/* coach card */
+.coach-card{display:flex;align-items:center;justify-content:space-between}
+.coach-av{width:38px;height:38px;background:var(--navy);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;flex-shrink:0}
+.coach-name{font-size:15px;font-weight:600;color:var(--text)}
+.coach-sub{font-size:11px;color:var(--text-mid);margin-top:2px}
+.coach-link{font-size:11px;color:var(--accent);text-decoration:none;display:block;margin-top:2px}
+.coach-email{font-size:10px;color:var(--text-mid);text-decoration:none;display:block;margin-top:2px}
+
+/* weather */
+.wx-hdr{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;flex-wrap:wrap;gap:4px}
+.wx-loc{font-size:11px;color:var(--text-mid);font-weight:500}
+.wx-badge{font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px}
+.wx-badge.live{background:var(--green-dim);color:var(--green)}
+.wx-badge.est{background:var(--raised);color:var(--text-dim)}
+.wx-badge.ldg{background:var(--raised);color:var(--text-dim)}
+.wx-body{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.wx-temp{font-size:44px;font-weight:600;color:var(--text);line-height:1}
+.wx-temp sup{font-size:18px;vertical-align:super}
+.wx-cond{font-size:16px;font-weight:600;color:var(--text)}
+.wx-stats{display:flex;gap:12px;margin-top:5px;flex-wrap:wrap}
+.wx-stat{font-size:11px;color:var(--text-mid)}
+.wx-stat b{color:var(--text)}
+
+/* advisory */
+.adv{padding:9px 12px;font-size:12px;line-height:1.5;border-left:3px solid;border-radius:0 7px 7px 0;margin-top:4px}
+.adv.warn{background:var(--accent-dim);border-left-color:var(--accent)}
+.adv.ok{background:var(--green-dim);border-left-color:var(--green)}
+.adv-tag{font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;display:block;margin-bottom:3px}
+.adv.warn .adv-tag{color:var(--accent)}
+.adv.ok .adv-tag{color:var(--green)}
+
+/* notif */
+.notif-chip{font-size:10px;font-weight:500;padding:3px 8px;border-radius:4px;background:var(--raised);color:var(--text-mid);display:inline-block;margin-bottom:10px}
+.notif-sender{font-size:10px;color:var(--text-mid);font-weight:600;margin-bottom:5px}
+.notif-bubble{background:var(--raised);border-radius:0 12px 12px 12px;padding:11px 14px;font-size:12px;line-height:1.6;color:var(--text)}
+.copy-btn{width:100%;margin-top:10px;font-size:13px;font-weight:500;padding:11px;border-radius:8px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;font-family:inherit;transition:background .2s,color .2s,border-color .2s;letter-spacing:.03em}
+.copy-btn:hover{background:var(--accent);color:#fff}
+.copy-btn.done{background:var(--green);color:#fff;border-color:var(--green)}
+
+/* location */
+.loc-block{display:flex;gap:10px;align-items:flex-start}
+.loc-icon{font-size:18px;flex-shrink:0;margin-top:2px}
+.loc-name{font-size:15px;font-weight:600;color:var(--text)}
+.loc-spot{font-size:12px;color:var(--text-mid);margin-top:3px;line-height:1.4}
+.loc-a{display:inline-block;margin-top:6px;font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-dim)}
+
+/* segments */
+.seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:7px}
+.seg-l{width:90px;flex-shrink:0;padding:11px;border-right:1px solid var(--border);background:var(--raised);display:flex;flex-direction:column;justify-content:center}
+.seg-lbl{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-mid)}
+.seg-dur{font-size:14px;font-weight:600;color:var(--text);margin-top:2px}
+.seg-r{padding:11px 13px;background:var(--surface);flex:1;min-width:0}
+.seg-detail{font-size:12px;color:var(--text);line-height:1.4}
+.seg-why{font-size:11px;color:var(--text-mid);margin-top:4px;font-style:italic}
+.seg.main{border-color:rgba(217,96,32,.45)}
+.seg.main .seg-l{background:var(--accent-dim);border-right-color:rgba(217,96,32,.3)}
+.seg.main .seg-lbl,.seg.main .seg-dur{color:var(--accent)}
+
+/* edit */
+.edit-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.edit-note{font-size:12px;color:var(--accent);font-weight:600}
+.ebtn{font-size:12px;font-weight:500;padding:8px 13px;border-radius:7px;cursor:pointer;font-family:inherit;transition:all .15s}
+.ebtn.start{border:1.5px solid var(--accent);background:transparent;color:var(--accent)}
+.ebtn.start:hover{background:var(--accent);color:#fff}
+.ebtn.save{border:1.5px solid var(--green);background:transparent;color:var(--green)}
+.ebtn.save:hover{background:var(--green);color:#fff}
+.ebtn.cancel{border:1px solid var(--border-med);background:transparent;color:var(--text-mid)}
+.ebtn-group{display:flex;gap:7px}
+textarea.seg-edit{width:100%;font-size:12px;font-family:inherit;border:1px solid var(--border-med);border-radius:5px;padding:7px 9px;background:var(--raised);color:var(--text);resize:vertical;line-height:1.4;box-sizing:border-box}
+textarea.seg-edit:focus{outline:none;border-color:var(--accent)}
+
+/* squad */
+.rrow{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:var(--surface);margin-bottom:7px;transition:border-color .15s,background .15s}
+.rrow.here{border-color:var(--green);background:var(--green-dim)}
+.rrow.late{border-color:var(--accent);background:var(--accent-dim)}
+.av{width:34px;height:34px;border-radius:7px;background:var(--raised);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--text-mid);border:1px solid var(--border);flex-shrink:0}
+.here .av{color:var(--green);background:var(--green-dim);border-color:var(--green)}
+.late .av{color:var(--accent);background:var(--accent-dim);border-color:var(--accent)}
+.rn{font-size:15px;font-weight:600;color:var(--text)}
+.rs{font-size:11px;color:var(--text-mid);margin-top:1px}
+.here .rs{color:var(--green)}
+.late .rs{color:var(--accent)}
+.ping-row{display:flex;gap:6px}
+.pbtn{font-size:11px;padding:6px 10px;border-radius:5px;cursor:pointer;font-family:inherit;transition:all .15s}
+.pbtn.hbtn{border:1px solid var(--green);background:transparent;color:var(--green)}
+.pbtn.hbtn.act{background:var(--green);color:#fff}
+.pbtn.lbtn{border:1px solid var(--accent);background:transparent;color:var(--accent)}
+.pbtn.lbtn.act{background:var(--accent);color:#fff}
+
+/* ping bar */
+.ping-bar{border:1px solid var(--border-med);border-radius:12px;padding:16px;background:var(--surface);margin-bottom:12px}
+.ping-bar-lbl{font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px}
+.bpbtns{display:flex;gap:10px}
+.bpbtn{flex:1;font-size:15px;font-weight:600;padding:14px 8px;border-radius:9px;border:2px solid;cursor:pointer;background:transparent;transition:all .15s;font-family:inherit}
+.bpbtn.hb{border-color:var(--green);color:var(--green)}
+.bpbtn.hb.on{background:var(--green);color:#fff}
+.bpbtn.lb{border-color:var(--accent);color:var(--accent)}
+.bpbtn.lb.on{background:var(--accent);color:#fff}
+
+/* RPE */
+.rpe-row{border:1px solid var(--border);border-radius:10px;padding:13px;background:var(--surface);margin-bottom:8px}
+.rpe-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.rpe-name{font-size:15px;font-weight:600;color:var(--text)}
+.rpe-val{font-size:26px;font-weight:600;color:var(--accent);min-width:30px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.rpe-lbls{display:flex;justify-content:space-between;margin-top:4px}
+.rpe-lbl{font-size:9px;color:var(--text-dim)}
+
+/* brief */
+.gen-btn{width:100%;font-size:16px;font-weight:600;padding:15px;border-radius:9px;border:2px solid var(--accent);background:var(--accent-dim);color:var(--accent);cursor:pointer;font-family:inherit;letter-spacing:.03em;margin-bottom:10px;transition:all .15s}
+.gen-btn:hover:not(:disabled){background:var(--accent);color:#fff}
+.gen-btn:disabled{opacity:.5;cursor:not-allowed}
+.save-sess-btn{width:100%;font-size:14px;font-weight:500;padding:13px;border-radius:9px;border:2px solid var(--green);background:var(--green-dim);color:var(--green);cursor:pointer;font-family:inherit;margin-top:10px;transition:all .15s}
+.save-sess-btn:hover:not(.saved){background:var(--green);color:#fff}
+.save-sess-btn.saved{background:var(--green);color:#fff;cursor:default}
+.brief-out{border:1px solid var(--border);border-radius:10px;padding:15px;background:var(--surface);min-height:84px}
+.brief-text{font-size:13px;line-height:1.85;color:var(--text)}
+.brief-hint{font-size:12px;color:var(--text-mid)}
+.spin-row{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text-mid)}
+.spin{width:15px;height:15px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* log */
+.log-stats{display:flex;gap:8px;margin-bottom:14px}
+.ls{flex:1;background:var(--raised);border-radius:10px;padding:12px 10px;text-align:center}
+.ls-val{font-size:22px;font-weight:600;color:var(--text)}
+.ls-lbl{font-size:10px;color:var(--text-mid);margin-top:2px}
+.log-row{border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-bottom:7px;overflow:hidden;cursor:pointer}
+.log-row.new-sess{border-color:var(--green)}
+.log-top{display:flex;justify-content:space-between;align-items:center;padding:11px 14px}
+.log-date{font-size:13px;font-weight:600;color:var(--text);margin-right:8px}
+.log-type{font-size:12px;color:var(--text-mid)}
+.log-chevron{font-size:12px;color:var(--text-dim);margin-left:6px;display:inline-block;transition:transform .15s}
+.log-row.open .log-chevron{transform:rotate(90deg)}
+.log-detail{display:none;padding:0 14px 13px;border-top:1px solid var(--border)}
+.log-row.open .log-detail{display:block}
+.log-rrow{display:flex;align-items:center;gap:9px;margin-top:7px}
+.log-rname{font-size:12px;color:var(--text-mid);width:62px;flex-shrink:0}
+.log-bar-wrap{flex:1;height:6px;background:var(--raised);border-radius:3px;overflow:hidden}
+.log-bar{height:100%;border-radius:3px}
+.log-rval{font-size:12px;font-weight:600;min-width:18px;text-align:right}
+.log-brief{font-size:12px;color:var(--text-mid);line-height:1.6;margin-top:11px;padding-top:9px;border-top:1px solid var(--border);font-style:italic}
+.sep{border:none;border-top:1px solid var(--border);margin:16px 0}
+.session-note{font-size:11px;color:var(--text-dim);text-align:center;padding:4px 0 14px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.pdot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border-med);background:transparent;transition:background .15s,border-color .15s}
+.pdot.filled{background:var(--accent);border-color:var(--accent)}
+.pdot.shake{animation:shake .3s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pkb{font-size:18px;font-weight:500;font-family:inherit;padding:14px 8px;border-radius:10px;border:1px solid var(--border);background:var(--raised);color:var(--text);cursor:pointer;transition:background .1s}
+.pkb:hover{background:var(--border)}
+.pkb.cancel{font-size:12px}
+.pkb.del{font-size:16px}
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="lva-hdr">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="lva-badge">LVA</div>
+      <div>
+        <div class="hdr-club">Oakville · Running & Triathlon</div>
+        <div class="hdr-name">Lions Valley <span>Athletics</span></div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="hdr-coach-lbl">Head Coach</div>
+      <div class="hdr-coach-name">Kevin J Smith</div>
+      <div id="role-ui">
+        <button id="btn-coach-unlock" onclick="promptPin()" style="font-size:10px;padding:5px 11px;border-radius:5px;cursor:pointer;font-weight:500;font-family:inherit;background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);border:0.5px solid rgba(255,255,255,.2);margin-top:6px;transition:all .15s">🔒 Coach</button>
+        <button id="btn-coach-lock" onclick="lockCoach()" style="display:none;font-size:10px;padding:5px 11px;border-radius:5px;cursor:pointer;font-weight:500;font-family:inherit;background:var(--accent);color:#fff;border:0.5px solid var(--accent);margin-top:6px;transition:all .15s">🔓 Coach · Lock</button>
+      </div>
+    </div>
+  </div>
+  <nav>
+    <button class="ntab on" id="tab-command" onclick="setTab('command')">Cmd</button>
+    <button class="ntab" id="tab-workout" onclick="setTab('workout')">WOD</button>
+    <button class="ntab" id="tab-squad" onclick="setTab('squad')">Squad</button>
+    <button class="ntab" id="tab-debrief" onclick="setTab('debrief')">Debrief</button>
+    <button class="ntab" id="tab-log" onclick="setTab('log')">Log</button>
+  </nav>
+  <div id="content">
+    <div id="view-command"></div>
+    <div id="view-workout" style="display:none"></div>
+    <div id="view-squad" style="display:none"></div>
+    <div id="view-debrief" style="display:none"></div>
+    <div id="view-log" style="display:none"></div>
+  </div>
+</div>
+
+<!-- PIN overlay -->
+<div id="pin-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border-radius:16px;padding:28px 24px;width:280px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.3)">
+    <div style="font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-mid);margin-bottom:6px">Coach Access</div>
+    <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:20px">Enter coach PIN</div>
+    <div id="pin-dots" style="display:flex;justify-content:center;gap:12px;margin-bottom:20px">
+      <div class="pdot" id="pd0"></div><div class="pdot" id="pd1"></div><div class="pdot" id="pd2"></div><div class="pdot" id="pd3"></div>
+    </div>
+    <div id="pin-err" style="font-size:12px;color:var(--red);height:16px;margin-bottom:12px"></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <button class="pkb" onclick="pinKey('1')">1</button><button class="pkb" onclick="pinKey('2')">2</button><button class="pkb" onclick="pinKey('3')">3</button>
+      <button class="pkb" onclick="pinKey('4')">4</button><button class="pkb" onclick="pinKey('5')">5</button><button class="pkb" onclick="pinKey('6')">6</button>
+      <button class="pkb" onclick="pinKey('7')">7</button><button class="pkb" onclick="pinKey('8')">8</button><button class="pkb" onclick="pinKey('9')">9</button>
+      <button class="pkb cancel" onclick="closePin()" style="grid-column:1">Cancel</button>
+      <button class="pkb" onclick="pinKey('0')">0</button>
+      <button class="pkb del" onclick="pinDel()">⌫</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LOC="Glen Abbey Community Centre",SPOT="Northwest Corner — Third & Tennis Courts",MAPS="https://maps.google.com/?q=Glen+Abbey+Community+Centre+Oakville+ON";
+let wodData=[
+  {day:"Tue",date:"May 5",fd:"2026-05-05",type:"Intervals",startTime:"6:00 PM",alertTime:"4:00 PM",duration:"60–75 min",badge:"INT",
+   segs:[
+     {lbl:"Warm-up",dur:"10 min",detail:"Easy running at a comfortable pace",why:"Raise core temp, loosen joints"},
+     {lbl:"Strides & drills",dur:"10 min",detail:"4–6 strides + A-skips, B-skips, high knees",why:"Neuromuscular activation before intervals"},
+     {lbl:"Main set",dur:"~30 min",detail:"8 × 600m @ 5K effort — 75s recovery jog between each",why:"VO₂ stimulus. Consistent splits across all 8."},
+     {lbl:"Cool-down",dur:"10 min",detail:"Easy running back to community centre",why:"Lactate clearance, HR wind-down"}
+   ],
+   wx:{temp:16,feels:15,hum:65,cond:"Partly Cloudy",wind:10,precip:10,icon:"⛅"}},
+  {day:"Thu",date:"May 7",fd:"2026-05-07",type:"Tempo",startTime:"6:00 PM",alertTime:"4:00 PM",duration:"55–65 min",badge:"TMP",
+   segs:[
+     {lbl:"Warm-up",dur:"10 min",detail:"Easy running at a comfortable pace",why:"Prime the aerobic engine"},
+     {lbl:"Strides & drills",dur:"8 min",detail:"3–4 strides + quick-leg drill",why:"Bridge from easy to threshold effort"},
+     {lbl:"Main set",dur:"~25 min",detail:"3 × 8min @ threshold pace (10K effort) — 90s jog recovery",why:"Sustained lactate clearance. No fading in rep 3."},
+     {lbl:"Cool-down",dur:"10 min",detail:"Easy running",why:"Flush metabolic by-products"}
+   ],
+   wx:{temp:18,feels:17,hum:70,cond:"Overcast",wind:8,precip:20,icon:"🌥"}},
+  {day:"Sat",date:"May 9",fd:"2026-05-09",type:"Long tempo",startTime:"9:00 AM",alertTime:"7:00 AM",duration:"60–90 min",badge:"LNG",
+   segs:[
+     {lbl:"Warm-up",dur:"10 min",detail:"Easy running — settle into comfortable rhythm",why:"Build aerobic base before increasing effort"},
+     {lbl:"Main set",dur:"50–70 min",detail:"Steady progressive effort — conversational first half, comfortably hard second",why:"Aerobic base + fatigue resistance"},
+     {lbl:"Cool-down",dur:"10 min",detail:"Easy running — bring HR down gradually",why:"Prepare for the recovery window"}
+   ],
+   wx:{temp:13,feels:11,hum:78,cond:"Light Rain",wind:16,precip:70,icon:"🌧"}}
+];
+const RUNNERS=[
+  {id:1,name:"Akeel",init:"AK"},{id:2,name:"Darryl",init:"DA"},{id:3,name:"Michelle",init:"MI"},
+  {id:4,name:"Rebecca",init:"RE"},{id:5,name:"Patrick",init:"PA"},{id:6,name:"Sean",init:"SE"},
+  {id:7,name:"Kinga",init:"KI"},{id:8,name:"Jack",init:"JA"},{id:9,name:"Holly",init:"HO"},
+  {id:10,name:"Felicity",init:"FE"}
+];
+const PAST=[
+  {date:"Apr 29 · Tue",type:"Intervals",isNew:false,
+   attendance:[{name:"Akeel",rpe:8},{name:"Darryl",rpe:7},{name:"Michelle",rpe:9},{name:"Rebecca",rpe:7},{name:"Patrick",rpe:8},{name:"Sean",rpe:7},{name:"Holly",rpe:8}],
+   brief:"Akeel and Michelle led splits 1–4, but Rebecca and Darryl faded 8–10% off pace in reps 5 and 6. Patrick posted his best 600m split of the season on rep 3; worth tracking Thursday. Consider capping the back group at 7 reps next week to protect Saturday freshness."},
+  {date:"Apr 26 · Sat",type:"Long tempo",isNew:false,
+   attendance:[{name:"Akeel",rpe:5},{name:"Darryl",rpe:6},{name:"Michelle",rpe:5},{name:"Kinga",rpe:4},{name:"Jack",rpe:6},{name:"Holly",rpe:5},{name:"Felicity",rpe:5}],
+   brief:"Kinga posted RPE 4 — well-positioned to absorb more load this week. Front group of Akeel, Michelle, and Holly ran cleanly through 40 minutes. Consider adding 10 minutes next Saturday for those three."},
+  {date:"Apr 24 · Thu",type:"Tempo",isNew:false,
+   attendance:[{name:"Akeel",rpe:7},{name:"Michelle",rpe:8},{name:"Rebecca",rpe:7},{name:"Patrick",rpe:9},{name:"Sean",rpe:8},{name:"Kinga",rpe:7}],
+   brief:"Patrick reported 9/10 on a 7–8 session — likely under-recovered from Tuesday. Michelle's split progression was the most consistent. Flag Patrick for an adjusted Tuesday load this week."}
+];
+
+let tab="command",role="runner",selW=0,checkins={},rpe={},briefText="",briefLoading=false,savedSessions=[],logOpen={},editMode=false,wxStatus="loading",currentSms="";
+RUNNERS.forEach(r=>rpe[r.id]=5);
+
+// PIN — change COACH_PIN to whatever Kevin wants
+const COACH_PIN="1974";
+let pinEntry="";
+
+function promptPin(){
+  pinEntry="";
+  updatePinDots();
+  document.getElementById("pin-err").textContent="";
+  document.getElementById("pin-overlay").style.display="flex";
+}
+function closePin(){
+  pinEntry="";
+  document.getElementById("pin-overlay").style.display="none";
+}
+function pinKey(k){
+  if(pinEntry.length>=4)return;
+  pinEntry+=k;
+  updatePinDots();
+  if(pinEntry.length===4){
+    if(pinEntry===COACH_PIN){
+      closePin();
+      role="coach";
+      editMode=false;
+      document.getElementById("btn-coach-unlock").style.display="none";
+      document.getElementById("btn-coach-lock").style.display="inline-block";
+      render();
+    }else{
+      document.getElementById("pin-err").textContent="Incorrect PIN";
+      document.querySelectorAll(".pdot").forEach(d=>d.classList.add("shake"));
+      setTimeout(()=>{pinEntry="";updatePinDots();document.querySelectorAll(".pdot").forEach(d=>d.classList.remove("shake"));},500);
+    }
+  }
+}
+function pinDel(){
+  if(pinEntry.length>0){pinEntry=pinEntry.slice(0,-1);updatePinDots();}
+}
+function updatePinDots(){
+  for(let i=0;i<4;i++){
+    const d=document.getElementById("pd"+i);
+    if(d)d.classList.toggle("filled",i<pinEntry.length);
+  }
+}
+function lockCoach(){
+  role="runner";
+  editMode=false;
+  document.getElementById("btn-coach-unlock").style.display="inline-block";
+  document.getElementById("btn-coach-lock").style.display="none";
+  render();
+}
+
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function advisory(wx){const n=[];if(wx.hum>80)n.push("Humidity "+wx.hum+"% — extra 500ml electrolytes. Ease pace +15 sec/km.");if(wx.precip>50)n.push("Rain "+wx.precip+"% likely — shell jacket and grippy shoes.");if(wx.wind>15)n.push("Wind "+wx.wind+" km/h — allow 10–15 sec/km on exposed sections.");if(wx.feels<10)n.push("Feels like "+wx.feels+"°C — gloves and arm sleeves for warm-up.");if(!n.length)n.push("Conditions clear — standard kit.");return n;}
+function isWarn(wx){return wx.hum>80||wx.precip>50||wx.wind>15||wx.feels<10}
+function rpeColor(v){return v<=4?"var(--green)":v<=6?"var(--amber)":"var(--red)"}
+function wmoIcon(c,p){if(c===0)return"☀️";if(c<=2)return p>40?"🌦️":"⛅";if(c===3)return"☁️";if(c<=48)return"🌫️";if(c<=67)return p>55?"🌧️":"🌦️";if(c<=77)return"🌨️";if(c<=82)return"🌦️";if(c>=95)return"⛈️";return"⛅";}
+function wmoText(c){if(c===0)return"Clear sky";if(c<=2)return"Mainly clear";if(c===3)return"Overcast";if(c<=48)return"Foggy";if(c<=55)return"Drizzle";if(c<=65)return"Rain";if(c<=77)return"Snow";if(c<=82)return"Rain showers";if(c>=95)return"Thunderstorm";return"Variable";}
+
+async function fetchWeather(){
+  try{
+    const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=43.4534&longitude=-79.7408&daily=temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,relative_humidity_2m_max,weather_code&current=apparent_temperature&timezone=America%2FToronto&forecast_days=14");
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    wodData.forEach(w=>{const i=d.daily.time.indexOf(w.fd);if(i!==-1){const code=d.daily.weather_code[i],pop=Math.round(d.daily.precipitation_probability_max[i]||0);w.wx={temp:Math.round(d.daily.temperature_2m_max[i]),feels:Math.round(d.current?.apparent_temperature??d.daily.temperature_2m_max[i]-1),hum:Math.round(d.daily.relative_humidity_2m_max[i]),cond:wmoText(code),wind:Math.round(d.daily.wind_speed_10m_max[i]),precip:pop,icon:wmoIcon(code,pop)};}});
+    wxStatus="live";
+  }catch(e){wxStatus="est";}
+  render();
+}
+
+function copySms(){
+  const btn=document.getElementById("csb");
+  const ok=()=>{if(!btn)return;btn.textContent="✓ Copied — paste into your group chat";btn.classList.add("done");setTimeout(()=>{btn.textContent="Copy message ↗";btn.classList.remove("done");},3000);};
+  if(navigator.clipboard?.writeText){navigator.clipboard.writeText(currentSms).then(ok).catch(()=>{fb();ok();});}else{fb();ok();}
+}
+function fb(){try{const t=document.createElement("textarea");t.value=currentSms;t.style.cssText="position:fixed;top:-9999px";document.body.appendChild(t);t.select();document.execCommand("copy");document.body.removeChild(t);}catch(e){}}
+
+function startEdit(){editMode=true;render();}
+function cancelEdit(){editMode=false;render();}
+function saveEdit(){wodData[selW].segs.forEach((s,i)=>{const e=document.getElementById("se"+i);if(e&&e.value.trim())s.detail=e.value.trim();});editMode=false;render();}
+
+function renderCmd(){
+  const w=wodData[selW],adv=advisory(w.wx),warn=isWarn(w.wx);
+  const hC=Object.values(checkins).filter(v=>v==="here").length,lC=Object.values(checkins).filter(v=>v==="late").length;
+  currentSms=`LVA · ${w.day} ${w.date} — ${w.type} at Glen Abbey. Meet at: ${w.spot}. Start: ${w.startTime}. ${adv[0]} Reply LATE if running behind. —Coach Kevin`;
+  const src=wxStatus==="live"?`<span class="wx-badge live">● MSC / Environment Canada</span>`:wxStatus==="loading"?`<span class="wx-badge ldg">Fetching weather...</span>`:`<span class="wx-badge est">● Estimated</span>`;
+  return`
+<div class="slbl">// Week of May 5 — Glen Abbey</div>
+<div class="wstrip">
+  ${wodData.map((wo,i)=>`<div class="dcard${i===selW?" sel":""}" onclick="selWod(${i})"><div class="dday">${wo.day}</div><div class="ddate">${wo.date}</div><div class="dtype">${wo.type}</div><div class="dbadge">${wo.startTime}</div><div style="font-size:16px;margin-top:5px">${wo.wx.icon}</div></div>`).join("")}
+</div>
+<div class="card">
+  <div class="cbar">
+    <div><div class="cv-lbl">Next session</div><div class="cv-val">68h</div><div class="cv-sub">Tue · May 5 · 6:00 PM</div></div>
+    <div style="text-align:right"><div class="cv-lbl">Squad</div><div class="cv-val" style="color:var(--green)">${hC} ✓</div><div class="cv-sub">${lC} late · ${RUNNERS.length-hC-lC} pending</div></div>
+  </div>
+</div>
+<div class="slbl">// Coach contact</div>
+<div class="card">
+  <div class="coach-card">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="coach-av">KS</div>
+      <div><div class="coach-name">Kevin J Smith</div><div class="coach-sub">Head Coach · @DU_Smithy</div></div>
+    </div>
+    <div style="text-align:right">
+      <a href="tel:+16478604664" class="coach-link">+1 647 860 4664</a>
+      <a href="mailto:kevinjsmith@lionsvalleyathletics.com" class="coach-email">Email coach</a>
+    </div>
+  </div>
+</div>
+<div class="slbl">// Conditions — ${w.day} ${w.date} · ${w.startTime}</div>
+<div class="card">
+  <div class="wx-hdr">
+    <span class="wx-loc">Glen Abbey · Oakville, ON</span>
+    <div style="display:flex;align-items:center;gap:8px">${src}</div>
+  </div>
+  <div class="wx-body">
+    <div><div style="font-size:26px;line-height:1">${w.wx.icon}</div><div class="wx-temp">${w.wx.temp}<sup>°C</sup></div></div>
+    <div><div class="wx-cond">${w.wx.cond}</div><div class="wx-stats"><div class="wx-stat">Humidity <b>${w.wx.hum}%</b></div><div class="wx-stat">Wind <b>${w.wx.wind} km/h</b></div><div class="wx-stat">Rain <b>${w.wx.precip}%</b></div></div></div>
+  </div>
+  <div class="adv ${warn?"warn":"ok"}"><span class="adv-tag">${warn?"↑ Advisory":"✓ Clear"}</span>${adv.join(" ")}</div>
+</div>
+<div class="slbl">// Pre-run message · ${w.day} · auto-builds from weather + workout · sends at ${w.alertTime}</div>
+<div class="card">
+  <span class="notif-chip">2h before start · sends to all runners (${RUNNERS.length})</span>
+  <div class="notif-sender">LVA → All runners</div>
+  <div class="notif-bubble">${esc(currentSms)}</div>
+  <button id="csb" class="copy-btn" onclick="copySms()">Copy message ↗</button>
+</div>
+<div class="slbl">// Meeting point</div>
+<div class="card">
+  <div class="loc-block">
+    <div class="loc-icon">📍</div>
+    <div><div class="loc-name">${LOC}, Oakville</div><div class="loc-spot">${SPOT}</div><a href="${MAPS}" target="_blank" class="loc-a">→ Open in Maps</a></div>
+  </div>
+</div>`;
+}
+
+function renderWod(){
+  const w=wodData[selW],adv=advisory(w.wx),warn=isWarn(w.wx),mi=w.segs.findIndex(s=>s.lbl==="Main set");
+  const eb=role==="coach"?`<div class="edit-row">${editMode?`<span class="edit-note">Editing ${w.day} ${w.date}</span><div class="ebtn-group"><button class="ebtn cancel" onclick="cancelEdit()">Cancel</button><button class="ebtn save" onclick="saveEdit()">✓ Save</button></div>`:`<span style="font-size:12px;color:var(--text-mid)">Kevin can update any segment below</span><button class="ebtn start" onclick="startEdit()">Edit session</button>`}</div>`:"";
+  return`
+<div class="slbl">// Select session</div>
+<div class="wstrip">
+  ${wodData.map((wo,i)=>`<div class="dcard${i===selW?" sel":""}" onclick="selWod(${i})"><div class="dday">${wo.day}</div><div class="ddate">${wo.date}</div><div class="dtype">${wo.type}</div><div class="dbadge">${wo.startTime} · ${wo.duration}</div></div>`).join("")}
+</div>
+${eb}
+<div class="slbl">// ${w.type} — breakdown${editMode?" · edit mode":""}</div>
+${w.segs.map((s,i)=>`<div class="seg${i===mi?" main":""}"><div class="seg-l"><div class="seg-lbl">${s.lbl}</div><div class="seg-dur">${s.dur}</div></div><div class="seg-r">${editMode?`<textarea id="se${i}" class="seg-edit" rows="${i===mi?3:2}">${esc(s.detail)}</textarea>`:`<div class="seg-detail">${esc(s.detail)}</div>`}<div class="seg-why">${s.why}</div></div></div>`).join("")}
+<div class="slbl">// Gear checklist</div>
+<div class="adv ${warn?"warn":"ok"}" style="margin-bottom:12px"><span class="adv-tag">${warn?"↑ Modified kit":"✓ Standard kit"}</span>${adv.join(" ")}</div>
+<div class="slbl">// Location</div>
+<div class="card"><div class="loc-block"><div class="loc-icon">📍</div><div><div class="loc-name">${LOC}, Oakville</div><div class="loc-spot">${SPOT}</div><a href="${MAPS}" target="_blank" class="loc-a">→ Open in Maps</a></div></div></div>`;
+}
+
+function renderSquad(){
+  const hC=Object.values(checkins).filter(v=>v==="here").length,lC=Object.values(checkins).filter(v=>v==="late").length;
+  return`
+${role==="runner"?`<div class="slbl">// Your arrival status</div>
+<div class="ping-bar"><div class="ping-bar-lbl">Signal your arrival to Kevin and the group</div>
+<div class="bpbtns"><button class="bpbtn hb${checkins[1]==="here"?" on":""}" onclick="tog(1,'here')">✓ I'm here</button><button class="bpbtn lb${checkins[1]==="late"?" on":""}" onclick="tog(1,'late')">⏱ 5 min out</button></div></div>`:""}
+<div class="slbl">// Squad — ${hC}/${RUNNERS.length} on site · ${lC} en route</div>
+${RUNNERS.map(r=>{const s=checkins[r.id];return`<div class="rrow${s==="here"?" here":s==="late"?" late":""}"><div style="display:flex;align-items:center;gap:11px"><div class="av">${r.init}</div><div><div class="rn">${r.name}</div><div class="rs">${s==="here"?"✓ On site":s==="late"?"⏱ En route":"— Pending"}</div></div></div>${role==="coach"?`<div class="ping-row"><button class="pbtn hbtn${s==="here"?" act":""}" onclick="tog(${r.id},'here')">Here</button><button class="pbtn lbtn${s==="late"?" act":""}" onclick="tog(${r.id},'late')">Late</button></div>`:""}</div>`;}).join("")}`;
+}
+
+function renderDebrief(){
+  const saved=savedSessions.some(s=>s.wi===selW);
+  return`
+<div class="slbl">// Post-run RPE — perceived exertion (1–10)</div>
+${RUNNERS.map(r=>`<div class="rpe-row"><div class="rpe-top"><div class="rpe-name">${r.name}</div><div class="rpe-val" id="rv${r.id}">${rpe[r.id]}</div></div><input type="range" min="1" max="10" step="1" value="${rpe[r.id]}" oninput="updateRpe(${r.id},this.value)"><div class="rpe-lbls"><span class="rpe-lbl">Easy</span><span class="rpe-lbl">Moderate</span><span class="rpe-lbl">Max</span></div></div>`).join("")}
+${role==="coach"?`
+<div class="sep"></div>
+<div class="slbl">// AI coach's brief</div>
+<button class="gen-btn" onclick="genBrief()" ${briefLoading?"disabled":""}>${briefLoading?"Generating...":"↗ Generate coach's brief"}</button>
+<div class="brief-out">${briefLoading?`<div class="spin-row"><div class="spin"></div>Analysing the squad...</div>`:briefText?`<div class="brief-text">${briefText}</div>`:`<div class="brief-hint">Set each athlete's RPE above, then generate the brief.</div>`}</div>
+<button class="save-sess-btn${saved?" saved":""}" onclick="${saved?"":"saveSession()}"}">${saved?"✓ Saved to session log":"Save to session log"}</button>`:""}`;
+}
+
+function renderLog(){
+  const all=[...savedSessions.map(s=>({...s,isNew:true})),...PAST];
+  const ar=all.flatMap(s=>s.attendance.map(r=>r.rpe)),avgR=(ar.reduce((a,b)=>a+b,0)/ar.length).toFixed(1),avgA=(all.reduce((a,s)=>a+s.attendance.length,0)/all.length).toFixed(1);
+  return`
+<div class="log-stats"><div class="ls"><div class="ls-val">${all.length}</div><div class="ls-lbl">Sessions</div></div><div class="ls"><div class="ls-val">${avgA}</div><div class="ls-lbl">Avg runners</div></div><div class="ls"><div class="ls-val" style="color:${rpeColor(parseFloat(avgR))}">${avgR}</div><div class="ls-lbl">Avg RPE</div></div></div>
+<div class="session-note">Session data only — review before closing the app</div>
+<div class="slbl">// Ledger — tap to expand</div>
+${all.map((s,i)=>{const avg=(s.attendance.reduce((a,r)=>a+r.rpe,0)/s.attendance.length).toFixed(1),k="l"+i;return`<div class="log-row${s.isNew?" new-sess":""}${logOpen[k]?" open":""}" onclick="toggleLog('${k}')"><div class="log-top"><div><span class="log-date">${s.date}</span><span class="log-type"> · ${s.type}</span></div><div style="display:flex;align-items:center;gap:9px"><span style="font-size:12px;color:var(--text-mid)">${s.attendance.length}/${RUNNERS.length}</span><span style="font-size:19px;font-weight:600;color:${rpeColor(parseFloat(avg))}">${avg}</span><span class="log-chevron">›</span></div></div><div class="log-detail">${s.attendance.map(r=>`<div class="log-rrow"><span class="log-rname">${r.name}</span><div class="log-bar-wrap"><div class="log-bar" style="width:${r.rpe*10}%;background:${rpeColor(r.rpe)}"></div></div><span class="log-rval" style="color:${rpeColor(r.rpe)}">${r.rpe}</span></div>`).join("")}${s.brief?`<div class="log-brief">${s.brief}</div>`:""}</div></div>`;}).join("")}`;
+}
+
+function setTab(t){tab=t;document.querySelectorAll(".ntab").forEach(b=>b.classList.remove("on"));document.getElementById("tab-"+t).classList.add("on");["command","workout","squad","debrief","log"].forEach(n=>{document.getElementById("view-"+n).style.display=n===t?"block":"none";});render();}
+function selWod(i){editMode=false;selW=i;render();}
+function tog(id,s){checkins[id]=checkins[id]===s?null:s;render();}
+function updateRpe(id,v){rpe[id]=parseInt(v);const e=document.getElementById("rv"+id);if(e)e.textContent=v;}
+function toggleLog(k){logOpen[k]=!logOpen[k];if(tab==="log")document.getElementById("view-log").innerHTML=renderLog();}
+function saveSession(){const w=wodData[selW];savedSessions.unshift({date:w.day+" "+w.date,type:w.type,wi:selW,attendance:RUNNERS.map(r=>({name:r.name,rpe:rpe[r.id]})),brief:briefText});const lt=document.getElementById("tab-log");if(lt&&!lt.querySelector(".ndot")){const d=document.createElement("span");d.className="ndot";lt.appendChild(d);}render();}
+async function genBrief(){
+  briefLoading=true;briefText="";render();
+  const w=wodData[selW],rL=RUNNERS.map(r=>r.name+": RPE "+rpe[r.id]+"/10").join(", "),cL=RUNNERS.map(r=>{const s=checkins[r.id];return r.name+": "+(s==="here"?"on time":s==="late"?"arrived late":"no check-in");}).join(", ");
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:300,system:"You are a concise assistant for Kevin J Smith, head coach of Lions Valley Athletics in Oakville at Glen Abbey. Write a 3-sentence post-workout brief for Kevin. Reference athletes by first name. End with one actionable recommendation for the next session.",messages:[{role:"user",content:`Session: ${w.type} (${w.day} ${w.date} · ${w.startTime})\nMain set: ${w.segs.find(s=>s.lbl==="Main set").detail}\nWeather: ${w.wx.cond}, ${w.wx.temp}°C, humidity ${w.wx.hum}%\nCheck-ins: ${cL}\nRPE: ${rL}`}]})});
+    const d=await res.json();briefText=d.content?.[0]?.text||"Unable to generate.";
+  }catch(e){briefText="Could not reach AI — please try again.";}
+  briefLoading=false;render();
+}
+function render(){
+  if(tab==="command")document.getElementById("view-command").innerHTML=renderCmd();
+  if(tab==="workout")document.getElementById("view-workout").innerHTML=renderWod();
+  if(tab==="squad")document.getElementById("view-squad").innerHTML=renderSquad();
+  if(tab==="debrief")document.getElementById("view-debrief").innerHTML=renderDebrief();
+  if(tab==="log")document.getElementById("view-log").innerHTML=renderLog();
+}
+fetchWeather();
+render();
+</script>
+</body>
+</html>
